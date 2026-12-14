@@ -81,7 +81,7 @@ def create_app(config_class: type[Config] = Config, auto_seed: bool = True) -> F
         app.logger.exception("Unhandled server exception: %s", err)
         return _render_error(500, "Service Interruption", "An unexpected internal error occurred. No sensitive details were exposed.")
 
-     return app
+    return app
 
 
 app = create_app()
