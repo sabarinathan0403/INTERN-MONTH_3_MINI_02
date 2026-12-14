@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ project_title }}{% endblock %}</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("eventsync-theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (_e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/royal.css') }}">
+</head>
+<body>
+  <div id="page-transition-bar" class="page-transition-bar" aria-hidden="true"></div>
+
+  <header class="navbar-royal">
+    <div class="navbar-inner">
+      <a href="{{ url_for('main.index') }}" class="brand-mark">
+        <span class="brand-crest" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z"/>
+            <path d="M5 21h14"/>
+          </svg>
+        </span>
+        <span>
+          <div class="brand-title">EventSync</div>
+          <div class="brand-sub">Live Workshop Check-In</div>
+        </span>
+      </a>
+
+      {% if g.current_user %}
+      <nav class="nav-links nav-links-desktop" aria-label="Primary navigation">
+        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">Live Dashboard</a>
+        {% if g.current_user.role in ('checker', 'organizer') %}
+          <a href="{{ url_for('main.kiosk') }}" class="nav-link {% if request.endpoint == 'main.kiosk' %}active{% endif %}">Check-In Kiosk</a>
+        {% endif %}
+        {% if g.current_user.role in ('participant', 'organizer') %}
+          <a href="{{ url_for('main.participant_portal') }}" class="nav-link {% if request.endpoint == 'main.participant_portal' %}active{% endif %}">My Pass</a>
+        {% endif %}
+        {% if g.current_user.role == 'organizer' %}
+          <a href="{{ url_for('main.organizer_console') }}" class="nav-link {% if request.endpoint == 'main.organizer_console' %}active{% endif %}">Organizer</a>
+        {% endif %}
+        {% if g.current_user.role in ('organizer', 'checker') %}
+          <a href="{{ url_for('main.audit_history') }}" class="nav-link {% if request.endpoint == 'main.audit_history' %}active{% endif %}">Audit Log</a>
+        {% endif %}
+      </nav>
+
+      <div class="nav-user-pill">
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span class="theme-toggle-label">Dark</span>
+        </button>
+        <span>{{ g.current_user.display_name }}</span>
+        <span class="role-chip">{{ g.current_user.role }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-gold btn-sm">Sign Out</button>
+        </form>
+      </div>
+      {% else %}
+      <div style="display:flex;align-items:center;gap:0.6rem;">
+        <nav class="nav-links nav-links-desktop" aria-label="Authentication navigation">
+          <a href="{{ url_for('auth.login') }}" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Sign In</a>
+          <a href="{{ url_for('auth.register') }}" class="nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}">Register</a>
+        </nav>
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle dark mode" title="Toggle Dark / Light Mode">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span class="theme-toggle-label">Dark</span>
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <div id="page-stage" class="page-stage">
+    {% if g.current_user and live_enabled|default(false) %}
+    <div class="live-strip" data-live-enabled="true">
+      <div class="live-strip-inner">
+        <div class="live-status-group">
+          <span id="live-dot" class="live-dot" aria-hidden="true"></span>
+          <strong id="live-status-text">Connecting to live stream...</strong>
+          <span id="live-last-updated" class="mono" style="color: var(--champagne-gold-soft);">Last update: initializing</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <button type="button" id="toggle-offline-btn" class="btn btn-outline-light btn-sm">Simulate Disconnect</button>
+        </div>
+      </div>
+    </div>
+    <div id="disconnected-banner" class="disconnected-banner" role="alert">
+      <strong>Connection Alert:</strong> <span id="disconnected-reason">Connection lost.</span>
+    </div>
+    {% endif %}
+
+    {% block hero %}{% endblock %}
+
+    <main class="main-shell {% block shell_class %}{% endblock %}">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, msg in messages %}
+            <div class="alert-box alert-{{ 'error' if category == 'error' else ('success' if category == 'success' else 'info') }}" role="status">
+              {{ msg }}
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer-royal">
+      <div class="footer-inner">
+        <div>
+          <strong style="color: var(--champagne-gold);">EventSync - Live Workshop Check-In</strong>
+          <span> · Cybernaut SRS 03 · Flask + Atomic SQLite + SSE</span>
+        </div>
+        <div>
+          <span>Synthetic student metadata only · CSRF &amp; RBAC enforced</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Floating Pill Dock -->
+  <nav class="mobile-bottom-bar" aria-label="Mobile navigation">
+    {% if g.current_user %}
+      <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">Dashboard</a>
+      {% if g.current_user.role in ('checker', 'organizer') %}
+        <a href="{{ url_for('main.kiosk') }}" class="nav-link {% if request.endpoint == 'main.kiosk' %}active{% endif %}">Kiosk</a>
+      {% endif %}
+      {% if g.current_user.role in ('participant', 'organizer') %}
+        <a href="{{ url_for('main.participant_portal') }}" class="nav-link {% if request.endpoint == 'main.participant_portal' %}active{% endif %}">My Pass</a>
+      {% endif %}
+      {% if g.current_user.role == 'organizer' %}
+        <a href="{{ url_for('main.organizer_console') }}" class="nav-link {% if request.endpoint == 'main.organizer_console' %}active{% endif %}">Organizer</a>
+      {% endif %}
+      {% if g.current_user.role in ('organizer', 'checker') %}
+        <a href="{{ url_for('main.audit_history') }}" class="nav-link {% if request.endpoint == 'main.audit_history' %}active{% endif %}">Audit</a>
+      {% endif %}
+    {% else %}
+      <a href="{{ url_for('auth.login') }}" class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">Sign In</a>
+      <a href="{{ url_for('auth.register') }}" class="nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}">Register</a>
+    {% endif %}
+  </nav>
+
+  <script src="{{ url_for('static', filename='js/eventsync.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

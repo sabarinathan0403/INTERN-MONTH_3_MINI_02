@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Sign In · {{ project_title }}{% endblock %}
+
+{% block hero %}
+<section class="hero-royal">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>
+        Role-Based Access Portal
+      </div>
+      <h1>Welcome to EventSync</h1>
+      <p>
+        Live workshop check-in made royal, verifiable, and instant — short-lived tokens, atomic seat capacity, and real-time multi-kiosk sync.
+      </p>
+    </div>
+    <div class="floating-stage" aria-hidden="true">
+      <div class="floating-icon-card float-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z"/></svg></div>
+      <div class="floating-icon-card float-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div class="floating-icon-card float-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h10"/></svg></div>
+      <div class="floating-icon-card float-d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+      <div class="floating-center-badge">
+        <div class="mono" style="color:var(--champagne-gold);font-size:0.82rem;font-weight:700;">0 DOUBLE COUNTS</div>
+        <div style="font-size:0.74rem;color:var(--text-light-muted);">Atomic SQLite + SSE</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="split-auth-grid">
+  <!-- Left Glass-Stack: Interactive 3-Slide Royal Showcase -->
+  <section class="glass-stack">
+    <div class="glass-stack-top">
+      <strong>EventSync · Live workshop check-in</strong>
+      <span class="glass-pill">Short-lived passes</span>
+    </div>
+
+    <div class="glass-inner-card">
+      <div class="slide-deck" data-slide-deck data-autoplay-ms="5500">
+        <div class="slide-viewport" style="min-height:360px;">
+          <!-- Slide 1 -->
+          <article class="slide-panel is-active">
+            <div class="slide-stagger slide-photo-frame">
+              <img src="{{ url_for('static', filename='img/slide-pass.jpg') }}" alt="Royal digital workshop pass and QR token illustration" loading="eager">
+            </div>
+            <div class="slide-stagger-2" style="text-align:center;">
+              <h2 style="margin:0 0 0.45rem;color:var(--royal-lavender);font-size:1.35rem;">Smooth door check-ins, live counts</h2>
+              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">
+                Generate a short-lived participant token in seconds, verify cleanly at any kiosk, and watch seat attendance update in real time.
+              </p>
+            </div>
+          </article>
+
+          <!-- Slide 2 -->
+          <article class="slide-panel">
+            <div class="slide-stagger slide-photo-frame">
+              <img src="{{ url_for('static', filename='img/slide-kiosk.jpg') }}" alt="Dual synchronized workshop kiosks with security shield" loading="lazy">
+            </div>
+            <div class="slide-stagger-2" style="text-align:center;">
+              <h2 style="margin:0 0 0.45rem;color:var(--royal-lavender);font-size:1.35rem;">Zero double-counted seats</h2>
+              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">
+                Two kiosks scanning the same pass simultaneously? Atomic SQLite transactions &amp; idempotency keys accept strictly one count.
+              </p>
+            </div>
+          </article>
+
+          <!-- Slide 3 -->
+          <article class="slide-panel">
+            <div class="slide-stagger slide-photo-frame">
+              <img src="{{ url_for('static', filename='img/slide-live.jpg') }}" alt="Live holographic attendance ring and workshop seat map" loading="lazy">
+            </div>
+            <div class="slide-stagger-2" style="text-align:center;">
+              <h2 style="margin:0 0 0.45rem;color:var(--royal-lavender);font-size:1.35rem;">Live SSE &amp; clear offline recovery</h2>
+              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">
+                Every dashboard tracks the exact last update timestamp and switches cleanly to polling fallback with stale/offline alerts.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="slide-controls">
+          <div class="slide-dots" role="tablist" aria-label="Feature slides">
+            <button type="button" class="slide-dot-btn active" aria-label="Slide 1"></button>
+            <button type="button" class="slide-dot-btn" aria-label="Slide 2"></button>
+            <button type="button" class="slide-dot-btn" aria-label="Slide 3"></button>
+          </div>
+          <div class="slide-nav-group">
+            <button type="button" class="slide-arrow-btn" data-slide-prev aria-label="Previous slide">&#8592;</button>
+            <button type="button" class="slide-arrow-btn" data-slide-next aria-label="Next slide">&#8594;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-stack-bottom">
+      <strong>Privacy first</strong>
+      <span>Synthetic campus IDs only · No sensitive data</span>
+    </div>
+  </section>
+
+  <!-- Right Glass-Stack: Account Sign In -->
+  <section class="glass-stack">
+    <div class="glass-stack-top">
+      <strong>Account sign in</strong>
+      <span class="glass-pill">CSRF Protected</span>
+    </div>
+
+    <div class="glass-inner-card">
+      <div>
+        <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:0.25rem;">
+          Your workshop portal
+        </div>
+        <h2 style="margin:0 0 1.1rem;color:var(--royal-lavender);font-size:1.55rem;">Sign in to continue</h2>
+
+        {% if error %}
+          <div class="alert-box alert-error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" class="form-grid">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div>
+            <label class="field-label" for="role_hint">Role (Optional filter)</label>
+            <select id="role_hint" name="role_hint" class="select-royal">
+              <option value="">Auto-detect from account</option>
+              <option value="organizer">Event Organizer</option>
+              <option value="checker">Volunteer Checker (Kiosk)</option>
+              <option value="participant">Participant</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label" for="username">Campus ID or Username</label>
+            <input id="username" name="username" type="text" class="input-royal" required autocomplete="username" placeholder="STU-2026-001 or checker_kiosk1">
+          </div>
+
+          <div>
+            <label class="field-label" for="password">Password</label>
+            <input id="password" name="password" type="password" class="input-royal" required autocomplete="current-password" placeholder="Enter your password">
+          </div>
+
+          <button type="submit" class="btn btn-gold" style="width:100%;margin-top:0.3rem;">Sign in</button>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline" style="width:100%;">Create participant account</a>
+        </form>
+      </div>
+
+      {% if show_demo_helpers %}
+      <div style="margin-top:1.25rem;padding-top:0.95rem;border-top:1px solid var(--border-light);">
+        <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:0.5rem;">
+          Local Seed Quick-Fill (Dev Only)
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('organizer_lead','Organizer@EventSync2026','organizer')">Organizer</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('checker_kiosk1','Checker@EventSync2026','checker')">Kiosk Alpha</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('checker_kiosk2','Checker@EventSync2026','checker')">Kiosk Beta</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemo('participant_01','Participant@EventSync2026','participant')">Participant</button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if show_demo_helpers %}
+<script>
+function fillDemo(user, pass, role) {
+  document.getElementById('username').value = user;
+  document.getElementById('password').value = pass;
+  document.getElementById('role_hint').value = role;
+}
+</script>
+{% endif %}
+{% endblock %}

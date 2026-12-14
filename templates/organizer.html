@@ -1,0 +1,291 @@
+{% set live_enabled = true %}
+{% extends "base.html" %}
+{% block title %}Organizer Console · {{ project_title }}{% endblock %}
+
+{% block hero %}
+<section class="hero-royal">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Event Organizer · Governance</div>
+      <h1>Workshop Events, Sessions &amp; Token Control</h1>
+      <p>
+        Switch smoothly between workspace slides to manage seat capacities, issue custom-TTL passes, revoke compromised codes, and create new sessions.
+      </p>
+    </div>
+    <div class="floating-stage" aria-hidden="true">
+      <div class="floating-icon-card float-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V7l8-4z"/></svg></div>
+      <div class="floating-icon-card float-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div>
+      <div class="floating-center-badge">
+        <div class="mono" style="color:var(--champagne-gold);font-size:0.82rem;font-weight:700;">ORGANIZER ADMIN</div>
+        <div style="font-size:0.74rem;color:var(--text-light-muted);">RBAC + Audit Protected</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="glass-stack slide-deck" data-slide-deck style="margin-bottom:1.5rem;">
+  <div class="glass-stack-top" style="flex-wrap:wrap;">
+    <strong>Organizer Slide Console</strong>
+    <div class="gate-strip">
+      <button type="button" class="gate-pill-btn active" data-slide-target="0">1. Sessions &amp; Capacity</button>
+      <button type="button" class="gate-pill-btn" data-slide-target="1">2. Issue &amp; Revoke Passes</button>
+      <button type="button" class="gate-pill-btn" data-slide-target="2">3. Create Event &amp; Session</button>
+    </div>
+  </div>
+
+  <div class="glass-inner-card">
+    <div class="slide-viewport" style="min-height:380px;">
+      <!-- Slide 0: Sessions & Capacities -->
+      <article class="slide-panel is-active">
+        <div class="slide-stagger">
+          <h2 style="margin-top:0;color:var(--royal-lavender);">Manage Sessions &amp; Seat Capacities</h2>
+          {% for ses in summary.sessions %}
+          <form id="ses-form-{{ ses.id }}" method="post" action="{{ url_for('main.organizer_console') }}" style="display:none;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="form_action" value="update_session">
+            <input type="hidden" name="session_id" value="{{ ses.id }}">
+            <input type="hidden" name="version" value="{{ ses.version }}">
+          </form>
+          {% endfor %}
+          <div class="table-wrap">
+            <table class="table-royal">
+              <thead>
+                <tr>
+                  <th>Session</th>
+                  <th>Room</th>
+                  <th>Attendance</th>
+                  <th>Status</th>
+                  <th>Max Seats</th>
+                  <th>Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ses in summary.sessions %}
+                <tr>
+                  <td><span class="badge badge-gold mono">{{ ses.session_code }}</span> <strong>{{ ses.title }}</strong> <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">v{{ ses.version }}</span></td>
+                  <td><input form="ses-form-{{ ses.id }}" name="room" type="text" class="input-royal" value="{{ ses.room }}" style="min-width:120px;"></td>
+                  <td id="ses-count-{{ ses.id }}" class="mono"><strong>{{ ses.checked_in_count }} / {{ ses.max_seats }}</strong></td>
+                  <td>
+                    <select form="ses-form-{{ ses.id }}" name="status" class="select-royal" style="min-width:110px;">
+                      <option value="OPEN" {% if ses.status == 'OPEN' %}selected{% endif %}>OPEN</option>
+                      <option value="PAUSED" {% if ses.status == 'PAUSED' %}selected{% endif %}>PAUSED</option>
+                      <option value="CLOSED" {% if ses.status == 'CLOSED' %}selected{% endif %}>CLOSED</option>
+                    </select>
+                  </td>
+                  <td><input form="ses-form-{{ ses.id }}" name="max_seats" type="number" min="{{ ses.checked_in_count or 1 }}" max="2000" value="{{ ses.max_seats }}" class="input-royal" style="width:90px;"></td>
+                  <td><button form="ses-form-{{ ses.id }}" type="submit" class="btn btn-royal btn-sm">Save</button></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 1: Issue & Search Passes -->
+      <article class="slide-panel">
+        <div class="slide-stagger grid-2">
+          <div class="card-royal">
+            <h2 style="margin-top:0;color:var(--champagne-gold);">Issue Participant Pass</h2>
+            <form method="post" action="{{ url_for('main.organizer_console') }}" class="form-grid">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="form_action" value="issue_code">
+              <div>
+                <label class="field-label" for="iss-ses">Session</label>
+                <select id="iss-ses" name="session_id" class="select-royal" required>
+                  {% for ses in summary.sessions if ses.status != 'CLOSED' %}
+                    <option value="{{ ses.id }}">{{ ses.session_code }} · {{ ses.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                <div>
+                  <label class="field-label" for="iss-sid">Synthetic Student ID</label>
+                  <input id="iss-sid" name="student_id" type="text" class="input-royal mono" required placeholder="STU-2026-099">
+                </div>
+                <div>
+                  <label class="field-label" for="iss-alias">Participant Alias</label>
+                  <input id="iss-alias" name="student_alias" type="text" class="input-royal" required placeholder="Kavya N.">
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                <div>
+                  <label class="field-label" for="iss-dept">Department / Batch</label>
+                  <input id="iss-dept" name="department" type="text" class="input-royal" value="CSE - Batch A">
+                </div>
+                <div>
+                  <label class="field-label" for="iss-ttl">Token TTL (Seconds)</label>
+                  <input id="iss-ttl" name="ttl_seconds" type="number" min="10" max="86400" value="180" class="input-royal">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-gold">Issue Token</button>
+            </form>
+          </div>
+
+          <div class="card-soft">
+            <h2 style="margin-top:0;color:var(--royal-lavender);">Search Participant Passes</h2>
+            <form method="get" action="{{ url_for('main.organizer_console') }}" class="form-grid">
+              <div>
+                <label class="field-label" for="org-q">Search Code / Token / Student ID / Alias</label>
+                <input id="org-q" name="q" type="text" class="input-royal" value="{{ filter_q }}" placeholder="e.g. EVS-EXP20 or STU-2026">
+              </div>
+              <div>
+                <label class="field-label" for="org-ses">Filter by Session</label>
+                <select id="org-ses" name="session_id" class="select-royal">
+                  <option value="">All Sessions</option>
+                  {% for ses in summary.sessions %}
+                    <option value="{{ ses.id }}" {% if filter_session_id == ses.id %}selected{% endif %}>{{ ses.session_code }} · {{ ses.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div style="display:flex;gap:0.5rem;">
+                <button type="submit" class="btn btn-gold">Filter Passes</button>
+                <a href="{{ url_for('main.organizer_console') }}" class="btn btn-outline">Reset</a>
+              </div>
+            </form>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 2: Create Event & Session -->
+      <article class="slide-panel">
+        <div class="slide-stagger grid-2">
+          <div class="card-soft">
+            <h2 style="margin-top:0;color:var(--royal-lavender);">Create Workshop Event</h2>
+            <form method="post" action="{{ url_for('main.organizer_console') }}" class="form-grid">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="form_action" value="create_event">
+              <div>
+                <label class="field-label" for="ev-title">Event Title</label>
+                <input id="ev-title" name="title" type="text" class="input-royal" required placeholder="e.g. Cloud Native Bootcamp 2026">
+              </div>
+              <div>
+                <label class="field-label" for="ev-venue">Venue</label>
+                <input id="ev-venue" name="venue" type="text" class="input-royal" required placeholder="e.g. Lavender Innovation Hall">
+              </div>
+              <div>
+                <label class="field-label" for="ev-desc">Description</label>
+                <input id="ev-desc" name="description" type="text" class="input-royal" placeholder="Short overview">
+              </div>
+              <button type="submit" class="btn btn-gold">Create Event</button>
+            </form>
+          </div>
+
+          <div class="card-soft">
+            <h2 style="margin-top:0;color:var(--royal-lavender);">Create Workshop Session</h2>
+            <form method="post" action="{{ url_for('main.organizer_console') }}" class="form-grid">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="form_action" value="create_session">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                <div>
+                  <label class="field-label" for="ses-ev">Event</label>
+                  <select id="ses-ev" name="event_id" class="select-royal" required>
+                    {% for ev in summary.events %}
+                      <option value="{{ ev.id }}">{{ ev.event_code }} · {{ ev.title }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="ses-seats">Max Seats</label>
+                  <input id="ses-seats" name="max_seats" type="number" min="1" max="2000" value="30" class="input-royal" required>
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="ses-title">Session Title</label>
+                <input id="ses-title" name="title" type="text" class="input-royal" required placeholder="e.g. Distributed Locks Workshop">
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:0.6rem;">
+                <div>
+                  <label class="field-label" for="ses-track">Track</label>
+                  <input id="ses-track" name="track" type="text" class="input-royal" value="Engineering">
+                </div>
+                <div>
+                  <label class="field-label" for="ses-room">Room</label>
+                  <input id="ses-room" name="room" type="text" class="input-royal" required value="Hall Gold A">
+                </div>
+                <div>
+                  <label class="field-label" for="ses-start">Start</label>
+                  <input id="ses-start" name="start_time" type="text" class="input-royal" required value="15:30">
+                </div>
+                <div>
+                  <label class="field-label" for="ses-end">End</label>
+                  <input id="ses-end" name="end_time" type="text" class="input-royal" required value="17:00">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-gold">Create Session</button>
+            </form>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="slide-controls">
+      <div class="slide-dots" role="tablist" aria-label="Organizer slides">
+        <button type="button" class="slide-dot-btn active" aria-label="Sessions"></button>
+        <button type="button" class="slide-dot-btn" aria-label="Issue Passes"></button>
+        <button type="button" class="slide-dot-btn" aria-label="Create Event"></button>
+      </div>
+      <div class="slide-nav-group">
+        <button type="button" class="slide-arrow-btn" data-slide-prev aria-label="Previous slide">&#8592;</button>
+        <button type="button" class="slide-arrow-btn" data-slide-next aria-label="Next slide">&#8594;</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card-white">
+  <h2 style="margin-top:0;color:var(--royal-lavender);">Participant Codes &amp; Revocation Registry</h2>
+  {% if codes %}
+  <div class="table-wrap">
+    <table class="table-royal">
+      <thead>
+        <tr>
+          <th>Pass Code</th>
+          <th>Token</th>
+          <th>Session</th>
+          <th>Participant</th>
+          <th>TTL / State</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in codes %}
+        <tr>
+          <td class="mono"><strong>{{ c.code }}</strong></td>
+          <td class="mono">{{ c.token }}</td>
+          <td><span class="badge badge-gold">{{ c.session_code }}</span></td>
+          <td><strong>{{ c.student_alias }}</strong> <span class="mono" style="font-size:0.78rem;color:var(--text-muted);">({{ c.student_id }})</span></td>
+          <td>
+            {% if c.is_checked_in %}
+              <span class="badge badge-accepted">Checked In</span>
+            {% elif c.is_revoked %}
+              <span class="badge badge-rejected">Revoked</span>
+            {% else %}
+              <span class="mono" data-expires-at="{{ c.expires_at }}">Active</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if not c.is_revoked and not c.is_checked_in %}
+            <form method="post" action="{{ url_for('main.organizer_console') }}" style="display:flex;gap:0.4rem;align-items:center;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="form_action" value="revoke_code">
+              <input type="hidden" name="code_id" value="{{ c.id }}">
+              <input type="hidden" name="reason" value="Revoked via Organizer Console">
+              <button type="submit" class="btn btn-outline btn-sm">Revoke</button>
+            </form>
+            {% else %}
+              <span style="font-size:0.8rem;color:var(--text-muted);">{{ c.revoked_reason or 'Completed' }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No participant passes match the current filter.</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,248 @@
+{% set live_enabled = true %}
+{% extends "base.html" %}
+{% block title %}Live Dashboard · {{ project_title }}{% endblock %}
+
+{% block hero %}
+<section class="hero-royal">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Real-Time Attendance Telemetry</div>
+      <h1>Live Workshop Check-In Summary</h1>
+      <p>
+        Per-session circular attendance rings, live seat-dot occupancy maps, and reconciled check-in totals streamed across connected browsers.
+      </p>
+    </div>
+    <div class="floating-stage" aria-hidden="true">
+      <div class="floating-icon-card float-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg></div>
+      <div class="floating-icon-card float-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="floating-icon-card float-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+      <div class="floating-center-badge">
+        <div id="kpi-reconcile-badge" class="mono" style="color:var(--champagne-gold);font-size:0.82rem;font-weight:700;">
+          {% if summary.totals.reconciled %}Reconciled ({{ summary.totals.stored_unique_checkins }} unique){% else %}Mismatch{% endif %}
+        </div>
+        <div style="font-size:0.74rem;color:var(--text-light-muted);">Audit Integrity Gate</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Checked-In Total</div>
+    <div id="kpi-total-checked" class="kpi-value">{{ summary.totals.total_checked_in }}</div>
+    <div class="kpi-sub">Unique verified participants</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Seat Capacity</div>
+    <div id="kpi-total-capacity" class="kpi-value">{{ summary.totals.total_capacity }}</div>
+    <div class="kpi-sub"><span id="kpi-total-sessions">{{ summary.totals.total_sessions }}</span> configured sessions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Remaining Seats</div>
+    <div id="kpi-remaining-seats" class="kpi-value">{{ summary.totals.remaining_seats }}</div>
+    <div class="kpi-sub">Available across venue</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Venue Occupancy</div>
+    <div id="kpi-occupancy-pct" class="kpi-value">{{ summary.totals.occupancy_pct }}%</div>
+    <div class="kpi-sub">Live synchronized ratio</div>
+  </div>
+</div>
+
+<!-- Interactive Gate Spotlight Slide Deck -->
+{% if summary.sessions %}
+<section class="glass-stack slide-deck" data-slide-deck style="margin-bottom:1.65rem;">
+  <div class="glass-stack-top" style="flex-wrap:wrap;">
+    <div>
+      <strong>Interactive Session Spotlight</strong>
+      <span style="margin-left:0.5rem;font-size:0.78rem;">Switch gates smoothly</span>
+    </div>
+    <div class="gate-strip">
+      {% for ses in summary.sessions %}
+        <button type="button" class="gate-pill-btn {% if loop.first %}active{% endif %}" data-slide-target="{{ loop.index0 }}">
+          {{ ses.session_code }}
+        </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="glass-inner-card">
+    <div class="slide-viewport" style="min-height:175px;">
+      {% for ses in summary.sessions %}
+      {% set circ = 276.46 %}
+      {% set offset = circ - ((ses.occupancy_pct / 100.0) * circ) %}
+      <article class="slide-panel {% if loop.first %}is-active{% endif %}">
+        <div class="slide-stagger" style="display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:1.25rem;flex:1;min-width:250px;">
+            <div class="ring-wrap">
+              <svg class="ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+                <circle class="ring-track" cx="56" cy="56" r="44"></circle>
+                <circle id="ses-ring-{{ ses.id }}" class="ring-progress" cx="56" cy="56" r="44"
+                        stroke-dasharray="{{ circ }}" stroke-dashoffset="{{ offset }}"></circle>
+              </svg>
+              <div class="ring-center">
+                <div id="ses-ring-pct-{{ ses.id }}" class="mono" style="font-size:1.1rem;font-weight:700;">{{ ses.occupancy_pct|round|int }}%</div>
+                <div style="font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;">Filled</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.35rem;flex-wrap:wrap;">
+                <span class="badge badge-gold mono">{{ ses.session_code }}</span>
+                <span class="badge badge-{{ ses.status|lower }}">{{ ses.status }}</span>
+                <span class="mono" style="font-size:0.78rem;color:var(--text-muted);">{{ ses.room }} · {{ ses.start_time }}–{{ ses.end_time }}</span>
+              </div>
+              <h2 style="margin:0 0 0.3rem;color:var(--royal-lavender);font-size:1.35rem;">{{ ses.title }}</h2>
+              <div style="font-size:0.86rem;color:var(--text-muted);">
+                Track: <strong>{{ ses.track }}</strong> · Checked in: <strong class="mono">{{ ses.checked_in_count }} / {{ ses.max_seats }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:230px;">
+            <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:0.45rem;">
+              Live Seat-Dot Occupancy Map ({{ ses.checked_in_count }}/{{ ses.max_seats }})
+            </div>
+            <div id="ses-dots-{{ ses.id }}" class="seat-dot-grid">
+              {% set cap_show = [ses.max_seats, 40]|min %}
+              {% set filled_dots = ((ses.checked_in_count / ses.max_seats) * cap_show)|round|int if ses.max_seats > 0 else 0 %}
+              {% for i in range(cap_show) %}
+                <span class="seat-dot {% if i < filled_dots %}occupied{% else %}free{% endif %}" title="Seat {{ i + 1 }}"></span>
+              {% endfor %}
+              {% if ses.max_seats > 40 %}
+                <span class="mono" style="font-size:0.74rem;color:var(--text-muted);">+{{ ses.max_seats - 40 }} seats</span>
+              {% endif %}
+            </div>
+            {% if g.current_user.role in ('checker', 'organizer') and ses.status == 'OPEN' %}
+              <div style="margin-top:0.85rem;">
+                <a href="{{ url_for('main.kiosk', session_id=ses.id) }}" class="btn btn-gold btn-sm">Launch Kiosk for {{ ses.session_code }}</a>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="slide-controls">
+      <div class="slide-dots" role="tablist" aria-label="Session slides">
+        {% for ses in summary.sessions %}
+          <button type="button" class="slide-dot-btn {% if loop.first %}active{% endif %}" aria-label="Session {{ ses.session_code }}"></button>
+        {% endfor %}
+      </div>
+      <div class="slide-nav-group">
+        <button type="button" class="slide-arrow-btn" data-slide-prev aria-label="Previous session">&#8592;</button>
+        <button type="button" class="slide-arrow-btn" data-slide-next aria-label="Next session">&#8594;</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="card-white" style="margin-bottom:1.5rem;">
+  <form method="get" action="{{ url_for('main.dashboard') }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.9rem;align-items:end;">
+    <div>
+      <label class="field-label" for="filter-event">Filter by Event</label>
+      <select id="filter-event" name="event_id" class="select-royal">
+        <option value="">All Events</option>
+        {% for ev in summary.events %}
+          <option value="{{ ev.id }}" {% if filter_event_id == ev.id %}selected{% endif %}>{{ ev.event_code }} · {{ ev.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="filter-status">Session Status</label>
+      <select id="filter-status" name="status" class="select-royal">
+        <option value="">All Statuses</option>
+        <option value="OPEN" {% if filter_status == 'OPEN' %}selected{% endif %}>OPEN</option>
+        <option value="PAUSED" {% if filter_status == 'PAUSED' %}selected{% endif %}>PAUSED</option>
+        <option value="CLOSED" {% if filter_status == 'CLOSED' %}selected{% endif %}>CLOSED</option>
+      </select>
+    </div>
+    <div>
+      <label class="field-label" for="filter-q">Search Session / Room / Track</label>
+      <input id="filter-q" name="q" type="text" class="input-royal" value="{{ filter_q }}" placeholder="e.g. Flask, Hall Gold B">
+    </div>
+    <div style="display:flex;gap:0.5rem;">
+      <button type="submit" class="btn btn-gold">Apply Filters</button>
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</section>
+
+{% if summary.sessions %}
+<div class="grid-3" style="margin-bottom:1.75rem;">
+  {% for ses in summary.sessions %}
+  <article class="card-white">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.6rem;margin-bottom:0.65rem;">
+      <span class="badge badge-gold mono">{{ ses.session_code }}</span>
+      <span id="ses-status-{{ ses.id }}" class="badge badge-{{ ses.status|lower }}">{{ ses.status }}</span>
+    </div>
+    <h3 style="margin:0 0 0.35rem;color:var(--royal-lavender);font-size:1.12rem;">{{ ses.title }}</h3>
+    <div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.9rem;">
+      {{ ses.track }} · <strong>{{ ses.room }}</strong> · <span class="mono">{{ ses.start_time }}–{{ ses.end_time }}</span>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.4rem;">
+      <strong id="ses-count-{{ ses.id }}" class="mono" style="font-size:1.1rem;color:var(--royal-lavender);">
+        {{ ses.checked_in_count }} / {{ ses.max_seats }}
+      </strong>
+      <span id="ses-pct-{{ ses.id }}" class="mono" style="font-size:0.82rem;color:var(--text-muted);">{{ ses.occupancy_pct }}%</span>
+    </div>
+    <div class="progress-track">
+      <div id="ses-bar-{{ ses.id }}" class="progress-fill" style="width: {{ [ses.occupancy_pct, 100]|min }}%;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.75rem;font-size:0.82rem;">
+      <span id="ses-rem-{{ ses.id }}" style="color:var(--text-muted);">{{ ses.remaining_seats }} seats left</span>
+      {% if g.current_user.role in ('checker', 'organizer') and ses.status == 'OPEN' %}
+        <a href="{{ url_for('main.kiosk', session_id=ses.id) }}" class="btn btn-royal btn-sm">Open Kiosk</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="margin-bottom:1.75rem;">
+  <h3 style="margin-top:0;color:var(--royal-lavender);">No Matching Workshop Sessions</h3>
+  <p>Adjust your server-side filters or reset the search query to inspect all sessions.</p>
+  <a href="{{ url_for('main.dashboard') }}" class="btn btn-gold btn-sm">Clear Filters</a>
+</div>
+{% endif %}
+
+<section class="card-white">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;">
+    <h2 style="margin:0;color:var(--royal-lavender);font-size:1.25rem;">Recent Live Check-Ins</h2>
+    <span class="badge badge-gold">Auto-updating via SSE</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table-royal">
+      <thead>
+        <tr>
+          <th>Check-In ID</th>
+          <th>Session</th>
+          <th>Participant</th>
+          <th>Kiosk</th>
+          <th>Timestamp (UTC)</th>
+        </tr>
+      </thead>
+      <tbody id="recent-checkins-body">
+        {% if summary.recent_checkins %}
+          {% for ch in summary.recent_checkins %}
+          <tr>
+            <td class="mono"><strong>{{ ch.checkin_code }}</strong></td>
+            <td><span class="badge badge-gold">{{ ch.session_code }}</span> {{ ch.session_title }}</td>
+            <td><strong>{{ ch.student_alias }}</strong> <span class="mono" style="font-size:0.78rem;color:var(--text-muted);">({{ ch.participant_code }})</span></td>
+            <td>{{ ch.kiosk_label }}</td>
+            <td class="mono" style="font-size:0.8rem;">{{ ch.checked_in_at }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--text-muted);">No check-ins recorded yet.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

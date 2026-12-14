@@ -1,0 +1,115 @@
+{% set live_enabled = true %}
+{% extends "base.html" %}
+{% block title %}My Workshop Pass · {{ project_title }}{% endblock %}
+
+{% block hero %}
+<section class="hero-royal">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Participant Portal · Synthetic Privacy</div>
+      <h1>My Workshop Passes &amp; Short-Lived Tokens</h1>
+      <p>
+        Register for an active workshop session and generate a short-lived check-in token to present at any volunteer kiosk. Minimal student ID only.
+      </p>
+    </div>
+    <div class="floating-stage" aria-hidden="true">
+      <div class="floating-icon-card float-a">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>
+      </div>
+      <div class="floating-icon-card float-b">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <div class="floating-center-badge">
+        <div class="mono" style="color:var(--champagne-gold);font-size:0.82rem;font-weight:700;">{{ g.current_user.student_id }}</div>
+        <div style="font-size:0.74rem;color:var(--text-light-muted);">{{ g.current_user.department }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="margin-bottom:1.5rem;">
+  <section class="card-royal">
+    <h2 style="margin-top:0;color:var(--champagne-gold);">Issue / Refresh Check-In Token</h2>
+    <p style="color:var(--text-light-muted);font-size:0.88rem;">
+      Tokens expire automatically after 3 minutes by default for security. Refresh anytime before check-in.
+    </p>
+    <form method="post" action="{{ url_for('main.participant_portal') }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div>
+        <label class="field-label" for="participant_session_id">Select Workshop Session</label>
+        <select id="participant_session_id" name="session_id" class="select-royal" required>
+          {% for ses in open_sessions %}
+            <option value="{{ ses.id }}">{{ ses.session_code }} · {{ ses.title }} ({{ ses.remaining_seats }} seats left · {{ ses.status }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-gold">Generate Short-Lived Token</button>
+    </form>
+  </section>
+
+  <section class="card-white">
+    <h2 style="margin-top:0;color:var(--royal-lavender);">Live Seat Availability</h2>
+    <div style="display:grid;gap:0.75rem;">
+      {% for ses in open_sessions %}
+      <div class="card-soft">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>{{ ses.session_code }} · {{ ses.title }}</strong>
+          <span id="ses-status-{{ ses.id }}" class="badge badge-{{ ses.status|lower }}">{{ ses.status }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.83rem;margin:0.35rem 0;">
+          <span id="ses-count-{{ ses.id }}" class="mono">{{ ses.checked_in_count }} / {{ ses.max_seats }}</span>
+          <span id="ses-rem-{{ ses.id }}">{{ ses.remaining_seats }} seats left</span>
+        </div>
+        <div class="progress-track">
+          <div id="ses-bar-{{ ses.id }}" class="progress-fill" style="width: {{ [ses.occupancy_pct, 100]|min }}%;"></div>
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state">No open sessions available right now.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card-white">
+  <h2 style="margin-top:0;color:var(--royal-lavender);">Active &amp; Past Workshop Passes</h2>
+  {% if passes %}
+  <div class="grid-3">
+    {% for p in passes %}
+    <article class="card-soft" style="border:1px solid var(--border-gold);background:var(--pure-white);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+        <span class="badge badge-gold mono">{{ p.session_code }}</span>
+        {% if p.is_checked_in %}
+          <span class="badge badge-accepted">Checked In</span>
+        {% elif p.is_revoked %}
+          <span class="badge badge-rejected">Revoked</span>
+        {% else %}
+          <span class="mono" data-expires-at="{{ p.expires_at }}">Checking TTL...</span>
+        {% endif %}
+      </div>
+      <h3 style="margin:0 0 0.35rem;color:var(--royal-lavender);font-size:1.02rem;">{{ p.session_title }}</h3>
+      <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.65rem;">
+        Pass Code: <strong class="mono">{{ p.code }}</strong> · Room: {{ p.room }}
+      </div>
+      <div style="padding:0.75rem;border-radius:10px;background:var(--royal-lavender);color:var(--champagne-gold);text-align:center;">
+        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-light-muted);">Short-Lived Check-In Token</div>
+        <div class="mono" style="font-size:1.35rem;font-weight:700;letter-spacing:0.08em;">{{ p.token }}</div>
+      </div>
+      {% if p.is_checked_in %}
+        <div class="mono" style="margin-top:0.55rem;font-size:0.78rem;color:var(--status-success-fg);">
+          Verified at {{ p.checked_in_at }}
+        </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3 style="margin-top:0;color:var(--royal-lavender);">No Workshop Passes Issued Yet</h3>
+    <p>Select a session above to generate your first short-lived check-in token.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Python / Virtualenv
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Flask / Database / Environment
+.env
+instance/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Logs & Coverage
+*.log
+.coverage
+htmlcov/
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

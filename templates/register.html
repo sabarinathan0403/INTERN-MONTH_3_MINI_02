@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Register · {{ project_title }}{% endblock %}
+
+{% block hero %}
+<section class="hero-royal">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-eyebrow">Synthetic Student Profile</div>
+      <h1>Join a Workshop</h1>
+      <p>
+        Create a lightweight participant account with zero sensitive personal data. Ready for instant short-lived check-in passes in under 30 seconds.
+      </p>
+    </div>
+    <div class="floating-stage" aria-hidden="true">
+      <div class="floating-icon-card float-a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
+      <div class="floating-icon-card float-b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg></div>
+      <div class="floating-center-badge">
+        <div class="mono" style="color:var(--champagne-gold);font-size:0.82rem;font-weight:700;">PRIVACY FIRST</div>
+        <div style="font-size:0.74rem;color:var(--text-light-muted);">Minimal Synthetic ID</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="split-auth-grid">
+  <section class="glass-stack">
+    <div class="glass-stack-top">
+      <strong>EventSync · Participant profile</strong>
+      <span class="glass-pill">Quick setup</span>
+    </div>
+
+    <div class="glass-inner-card">
+      <div class="slide-deck" data-slide-deck data-autoplay-ms="5200">
+        <div class="slide-viewport" style="min-height:360px;">
+          <article class="slide-panel is-active">
+            <div class="slide-stagger slide-photo-frame">
+              <img src="{{ url_for('static', filename='img/slide-pass.jpg') }}" alt="Instant royal digital workshop pass illustration" loading="eager">
+            </div>
+            <div class="slide-stagger-2" style="text-align:center;">
+              <h2 style="margin:0 0 0.45rem;color:var(--royal-lavender);font-size:1.35rem;">Ready in under 30 seconds</h2>
+              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">
+                Register once with a synthetic Campus ID and generate rotating check-in tokens for any open workshop session.
+              </p>
+            </div>
+          </article>
+
+          <article class="slide-panel">
+            <div class="slide-stagger slide-photo-frame">
+              <img src="{{ url_for('static', filename='img/slide-kiosk.jpg') }}" alt="Protected workshop role isolation and security shield" loading="lazy">
+            </div>
+            <div class="slide-stagger-2" style="text-align:center;">
+              <h2 style="margin:0 0 0.45rem;color:var(--royal-lavender);font-size:1.35rem;">Strict role isolation</h2>
+              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">
+                Self-registered accounts always receive the Participant role with salted password hashing and CSRF session protection.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="slide-controls">
+          <div class="slide-dots" role="tablist" aria-label="Registration highlights">
+            <button type="button" class="slide-dot-btn active" aria-label="Slide 1"></button>
+            <button type="button" class="slide-dot-btn" aria-label="Slide 2"></button>
+          </div>
+          <div class="slide-nav-group">
+            <button type="button" class="slide-arrow-btn" data-slide-prev aria-label="Previous slide">&#8592;</button>
+            <button type="button" class="slide-arrow-btn" data-slide-next aria-label="Next slide">&#8594;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-stack-bottom">
+      <strong>Minimal data</strong>
+      <span>Only display alias, campus ID &amp; batch</span>
+    </div>
+  </section>
+
+  <section class="glass-stack">
+    <div class="glass-stack-top">
+      <strong>New account</strong>
+      <span class="glass-pill">Participant role</span>
+    </div>
+
+    <div class="glass-inner-card">
+      <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:0.25rem;">
+        Create your pass profile
+      </div>
+      <h2 style="margin:0 0 1rem;color:var(--royal-lavender);font-size:1.5rem;">Register as a participant</h2>
+
+      {% if error %}
+        <div class="alert-box alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('auth.register') }}" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div>
+            <label class="field-label" for="reg-display">Display Alias</label>
+            <input id="reg-display" name="display_name" type="text" class="input-royal" required placeholder="e.g. Kavya N.">
+          </div>
+          <div>
+            <label class="field-label" for="reg-sid">Campus ID</label>
+            <input id="reg-sid" name="student_id" type="text" class="input-royal mono" required placeholder="STU-2026-042">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div>
+            <label class="field-label" for="reg-user">Username</label>
+            <input id="reg-user" name="username" type="text" class="input-royal" required placeholder="kavya_2026">
+          </div>
+          <div>
+            <label class="field-label" for="reg-dept">Department / Batch</label>
+            <input id="reg-dept" name="department" type="text" class="input-royal" value="CSE - Batch A" required>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="reg-pass">Password (min 8 characters)</label>
+          <input id="reg-pass" name="password" type="password" minlength="8" class="input-royal" required placeholder="Minimum 8 characters">
+        </div>
+
+        <button type="submit" class="btn btn-gold" style="width:100%;margin-top:0.25rem;">Create account</button>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline" style="width:100%;">Already registered? Sign in</a>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
